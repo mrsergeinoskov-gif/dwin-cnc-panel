@@ -10,19 +10,20 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Enable armhf architecture and install Qt5 cross-build tools
-        run: |
-          sudo dpkg --add-architecture armhf
-          sudo sed -i 's/deb http/deb [arch=amd64] http/g' /etc/apt/sources.list
-          echo "deb [arch=armhf] http://ubuntu.com jammy main universe" | sudo tee -a /etc/apt/sources.list
-          echo "deb [arch=armhf] http://ubuntu.com jammy-updates main universe" | sudo tee -a /etc/apt/sources.list
-          sudo apt-get update
-          sudo apt-get install -y g++-arm-linux-gnueabihf qt5-qmake:armhf qtbase5-dev:armhf libqt5serialport5-dev:armhf
+      - name: Set up QEMU for ARMv7
+        uses: docker/setup-qemu-action@v3
+        with:
+          platforms: arm/v7
 
-      - name: Compile cnc_panel for ARMv7
+      - name: Compile cnc_panel inside native ARMv7 Ubuntu 20.04 (Qt 5.12)
         run: |
-          arm-linux-gnueabihf-qmake cnc_panel.pro
-          make -j4
+          docker run --rm --platform linux/arm/v7 -v "$PWD":/src -w /src arm32v7/ubuntu:20.04 bash -c "
+            export DEBIAN_FRONTEND=noninteractive &&
+            apt-get update &&
+            apt-get install -y g++ qt5-qmake qtbase5-dev libqt5serialport5-dev &&
+            qmake cnc_panel.pro &&
+            make -j4
+          "
 
       - name: Upload compiled binary
         uses: actions/upload-artifact@v4
