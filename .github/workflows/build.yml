@@ -1,0 +1,30 @@
+name: Build DWIN ARMv7 Qt5 App
+
+on:
+  push:
+  workflow_dispatch:
+
+jobs:
+  build-armhf:
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Enable armhf architecture and install Qt5 cross-build tools
+        run: |
+          sudo dpkg --add-architecture armhf
+          sudo sed -i 's/deb http/deb [arch=amd64] http/g' /etc/apt/sources.list
+          echo "deb [arch=armhf] http://ubuntu.com jammy main universe" | sudo tee -a /etc/apt/sources.list
+          sudo apt-get update
+          sudo apt-get install -y g++-arm-linux-gnueabihf qt5-qmake:armhf qtbase5-dev:armhf libqt5serialport5-dev:armhf
+
+      - name: Compile cnc_panel for ARMv7
+        run: |
+          arm-linux-gnueabihf-qmake cnc_panel.pro
+          make -j4
+
+      - name: Upload compiled binary
+        uses: actions/upload-artifact@v4
+        with:
+          name: dwin-cnc-panel-armhf
+          path: cnc_panel
