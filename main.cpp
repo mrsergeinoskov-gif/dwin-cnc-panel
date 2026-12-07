@@ -258,7 +258,7 @@ QPushButton *bClose = new QPushButton("ЗАКРЫТЬ");
 btns->addWidget(bRun);
 btns->addWidget(bClose);
 l->addLayout(btns);
-connect(bRun, &QPushButton::clicked, this, this, &dlg {
+connect(bRun, &QPushButton::clicked, [this, &dlg]() {
 if (sdListWidget->currentItem()) {
 sendCmd(QString("$SD/Run=%1").arg(sdListWidget->currentItem()->text()));
 dlg.accept();
