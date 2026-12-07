@@ -13,9 +13,8 @@ jobs:
       - name: Compile cnc_panel inside native ARMEL Debian Stretch (glibc 2.24)
         run: |
           docker run --rm --platform linux/arm/v5 -v "$PWD":/src -w /src arm32v5/debian:stretch bash -c "
-            sed -i 's/deb.debian.org/archive.debian.org/g' /etc/apt/sources.list &&
-            sed -i '/stretch-updates/d' /etc/apt/sources.list &&
-            apt-get update &&
+            echo 'deb [trusted=yes] http://debian.org stretch main' > /etc/apt/sources.list &&
+            apt-get -o Acquire::Check-Valid-Until=false update &&
             apt-get install -y --force-yes build-essential qt5-default libqt5serialport5-dev &&
             qmake cnc_panel.pro &&
             make -j4
