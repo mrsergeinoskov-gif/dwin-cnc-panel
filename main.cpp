@@ -11,7 +11,6 @@
 #include <QComboBox>
 #include <QListWidget>
 #include <QDialog>
-#include <QFile>
 
 class CncPanel : public QWidget {
     Q_OBJECT
@@ -42,7 +41,7 @@ private:
     QTimer *pollTimer;
     QByteArray rxBuf;
 
-    QLabel *lblState, *lblConn;
+    QLabel *lblState;
     QLabel *droX, *droY, *droZ, *droC;
     QComboBox *portBox;
     QPushButton *btnBlue, *btnIR, *btnTestFire;
@@ -54,7 +53,6 @@ private:
     int laserPower = 10;
     int activeTool = 0;
     bool readingSdList = false;
-    QStringList sdFiles;
     QListWidget *sdListWidget = nullptr;
 
     void setupUi() {
@@ -62,7 +60,6 @@ private:
         root->setContentsMargins(10, 10, 10, 10);
         root->setSpacing(10);
 
-        // --- ВЕРХНЯЯ ПАНЕЛЬ СТАТУСА ---
         QHBoxLayout *topBar = new QHBoxLayout();
         lblState = new QLabel("OFFLINE");
         lblState->setStyleSheet("background:#bf616a; color:white; font-size:20px; font-weight:bold; padding:6px 16px; border-radius:6px;");
@@ -91,11 +88,9 @@ private:
         topBar->addWidget(btnSd);
         root->addLayout(topBar);
 
-        // --- ЦЕНТРАЛЬНАЯ ЗОНА: КООРДИНАТЫ + ПЕРЕЕЗДЫ (JOG) ---
         QHBoxLayout *mid = new QHBoxLayout();
         mid->setSpacing(12);
 
-        // Левая колонка: 4 оси DRO
         QGridLayout *droGrid = new QGridLayout();
         droGrid->setSpacing(8);
         droX = addAxisRow(droGrid, 0, "X (мм)", "G10 L20 P1 X0");
@@ -108,7 +103,6 @@ private:
         droGrid->addWidget(btnZeroAll, 4, 0, 1, 3);
         mid->addLayout(droGrid, 5);
 
-        // Правая колонка: Кнопки Jog и выбор шага
         QVBoxLayout *jogCol = new QVBoxLayout();
         QGridLayout *jogPad = new QGridLayout();
         jogPad->setSpacing(8);
@@ -124,7 +118,6 @@ private:
         jogPad->addWidget(makeJogBtn("C+ ВПРАВО", "C", 1), 2, 2);
         jogCol->addLayout(jogPad);
 
-        // Выбор шага (0.1 / 1 / 10 / 50)
         QHBoxLayout *stepRow = new QHBoxLayout();
         double steps[4] = {0.1, 1.0, 10.0, 50.0};
         QList<QPushButton*> stepBtns;
@@ -143,7 +136,6 @@ private:
         mid->addLayout(jogCol, 6);
         root->addLayout(mid, 1);
 
-        // --- НИЖНЯЯ ПАНЕЛЬ: ЛАЗЕРЫ И СТАРТ / ПАУЗА / СТОП ---
         QHBoxLayout *bot = new QHBoxLayout();
         bot->setSpacing(10);
 
@@ -238,12 +230,12 @@ private:
     void connectSerialPort(const QString &portName) {
         if (serial->isOpen()) serial->close();
         serial->setPortName(portName);
-serial->setBaudRate(QSerialPort::Baud115200);
-if (serial->open(QIODevice::ReadWrite)) {
-lblState->setText("CONNECTED");
-lblState->setStyleSheet("background:#2e7d32; color:white; font-size:20px; font-weight:bold; padding:6px 16px; border-radius:6px;");
-pollTimer->start(250);
-} else {
+        serial->setBaudRate(QSerialPort::Baud115200);
+        if (serial->open(QIODevice::ReadWrite)) {
+            lblState->setText("CONNECTED");
+            lblState->setStyleSheet("background:#2e7d32; color:white; font-size:20px; font-weight:bold; padding:6px 16px; border-radius:6px;");
+            pollTimer->start(250);
+        } else {
 lblState->setText("PORT ERROR");
 lblState->setStyleSheet("background:#bf616a; color:white; font-size:20px; font-weight:bold; padding:6px 16px; border-radius:6px;");
 }
@@ -273,7 +265,6 @@ dlg.accept();
 }
 });
 connect(bClose, &QPushButton::clicked, &dlg, &QDialog::reject);
-sdFiles.clear();
 readingSdList = true;
 sendCmd("$SD/List");
 dlg.exec();
@@ -290,7 +281,6 @@ rxBuf.remove(0, idx + 1);
 if (line.startsWith('<') && line.endsWith('>')) {
 parseStatus(line);
 } else if (readingSdList && line.startsWith("[FILE:")) {
-// Формат FluidNC: [FILE:/test.nc|SIZE:1234]
 int end = line.indexOf('|');
 if (end > 6 && sdListWidget) {
 sdListWidget->addItem(line.mid(6, end - 6));
