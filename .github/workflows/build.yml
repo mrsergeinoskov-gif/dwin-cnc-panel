@@ -15,7 +15,7 @@ jobs:
           docker run --rm --platform linux/arm/v7 -v "$PWD":/src -w /src arm32v7/ubuntu:20.04 bash -c "
             export DEBIAN_FRONTEND=noninteractive &&
             apt-get update &&
-            apt-get install -y g++ qt5-qmake qtbase5-dev libqt5serialport5-dev &&
+            apt-get install -y build-essential qt5-default libqt5serialport5-dev &&
             qmake cnc_panel.pro &&
             make -j4
           "
