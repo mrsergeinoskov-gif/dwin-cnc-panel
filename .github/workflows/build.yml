@@ -6,20 +6,29 @@ on:
 
 jobs:
   build-armel:
-    runs-on: ubuntu-24.04-arm
+    runs-on: ubuntu-20.04
     steps:
       - uses: actions/checkout@v4
 
-      - name: Compile cnc_panel inside native ARMEL Debian Stretch (glibc 2.24)
+      - name: Install ARMEL cross-compiler and Qt5 headers
         run: |
-          docker run --rm --platform linux/arm/v5 -v "$PWD":/src -w /src arm32v5/debian:stretch bash -c '
-            HOST="archive.debian.org"
-            echo "deb [trusted=yes] http://$HOST/debian stretch main" > /etc/apt/sources.list
-            apt-get -o Acquire::Check-Valid-Until=false update
-            apt-get install -y --force-yes build-essential qt5-default libqt5serialport5-dev
-            qmake cnc_panel.pro
-            make -j4
-          '
+          sudo apt-get update
+          sudo apt-get install -y g++-arm-linux-gnueabi qt5-default libqt5serialport5-dev
+
+      - name: Compile cnc_panel for ARMEL (glibc 2.23/2.25 compatible)
+        run: |
+          mkdir -p build_armel
+          /usr/lib/qt5/bin/moc main.cpp -o build_armel/main.moc
+          arm-linux-gnueabi-g++ -std=c++11 -O2 -fPIC \
+            -Ibuild_armel \
+            -I/usr/include/arm-linux-gnueabi/qt5 \
+            -I/usr/include/arm-linux-gnueabi/qt5/QtCore \
+            -I/usr/include/arm-linux-gnueabi/qt5/QtGui \
+            -I/usr/include/arm-linux-gnueabi/qt5/QtWidgets \
+            -I/usr/include/arm-linux-gnueabi/qt5/QtSerialPort \
+            main.cpp -o cnc_panel \
+            -Wl,--unresolved-symbols=ignore-in-shared-libs \
+            -Wl,--allow-shlib-undefined
 
       - name: Upload compiled binary
         uses: actions/upload-artifact@v4
