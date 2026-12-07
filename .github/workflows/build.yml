@@ -6,26 +6,26 @@ on:
 
 jobs:
   build-armel:
-    runs-on: ubuntu-20.04
+    runs-on: ubuntu-22.04
     steps:
       - uses: actions/checkout@v4
 
       - name: Install ARMEL cross-compiler and Qt5 headers
         run: |
           sudo apt-get update
-          sudo apt-get install -y g++-arm-linux-gnueabi qt5-default libqt5serialport5-dev
+          sudo apt-get install -y g++-arm-linux-gnueabi qtbase5-dev libqt5serialport5-dev
 
-      - name: Compile cnc_panel for ARMEL (glibc 2.23/2.25 compatible)
+      - name: Compile cnc_panel for ARMEL
         run: |
           mkdir -p build_armel
           /usr/lib/qt5/bin/moc main.cpp -o build_armel/main.moc
           arm-linux-gnueabi-g++ -std=c++11 -O2 -fPIC \
             -Ibuild_armel \
-            -I/usr/include/arm-linux-gnueabi/qt5 \
-            -I/usr/include/arm-linux-gnueabi/qt5/QtCore \
-            -I/usr/include/arm-linux-gnueabi/qt5/QtGui \
-            -I/usr/include/arm-linux-gnueabi/qt5/QtWidgets \
-            -I/usr/include/arm-linux-gnueabi/qt5/QtSerialPort \
+            -I/usr/include/x86_64-linux-gnu/qt5 \
+            -I/usr/include/x86_64-linux-gnu/qt5/QtCore \
+            -I/usr/include/x86_64-linux-gnu/qt5/QtGui \
+            -I/usr/include/x86_64-linux-gnu/qt5/QtWidgets \
+            -I/usr/include/x86_64-linux-gnu/qt5/QtSerialPort \
             main.cpp -o cnc_panel \
             -Wl,--unresolved-symbols=ignore-in-shared-libs \
             -Wl,--allow-shlib-undefined
