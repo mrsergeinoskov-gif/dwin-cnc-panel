@@ -17,9 +17,12 @@ jobs:
 
       - name: Compile cnc_panel for ARMEL
         run: |
-          mkdir -p build_armel
+          mkdir -p build_armel/QtCore
+          cp /usr/include/x86_64-linux-gnu/qt5/QtCore/qconfig.h build_armel/QtCore/
+          sed -i 's/#define QT_POINTER_SIZE 8/#define QT_POINTER_SIZE 4/g' build_armel/QtCore/qconfig.h
+          sed -i 's/#define QT_ARCH_X86_64/#define QT_ARCH_ARM/g' build_armel/QtCore/qconfig.h
           /usr/lib/qt5/bin/moc main.cpp -o build_armel/main.moc
-          arm-linux-gnueabi-g++ -std=c++11 -O2 -fPIC \
+          arm-linux-gnueabi-g++ -std=c++11 -O2 -fPIC -DQT_NO_VERSION_TAGGING \
             -Ibuild_armel \
             -I/usr/include/x86_64-linux-gnu/qt5 \
             -I/usr/include/x86_64-linux-gnu/qt5/QtCore \
