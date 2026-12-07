@@ -10,18 +10,17 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Install ARMEL cross-compiler and download ARMEL Qt5 libs
+      - name: Install ARMEL cross-compiler and Qt5 headers
         run: |
-          sudo dpkg --add-architecture armel
-          sudo sed -i 's/deb http/deb [arch=amd64] http/g' /etc/apt/sources.list
-          HOST="https://ubuntu.com"
-          echo "deb [arch=armel] http://$HOST/ubuntu-ports jammy main universe" | sudo tee -a /etc/apt/sources.list
           sudo apt-get update
           sudo apt-get install -y g++-arm-linux-gnueabi qtbase5-dev libqt5serialport5-dev
+
+      - name: Extract ARMEL Qt5 shared libs from official Debian Buster container
+        run: |
+          docker create --platform linux/arm/v5 --name armel_sys arm32v5/debian:buster-slim
           mkdir -p sysroot
-          cd sysroot
-          apt-get download libqt5core5a:armel libqt5gui5:armel libqt5widgets5:armel libqt5serialport5:armel
-          for f in *.deb; do dpkg-deb -x "$f" .; done
+          docker export armel_sys | tar -x -C sysroot
+          docker rm armel_sys
 
       - name: Compile cnc_panel for ARMEL
         run: |
@@ -38,9 +37,8 @@ jobs:
             -I/usr/include/x86_64-linux-gnu/qt5/QtWidgets \
             -I/usr/include/x86_64-linux-gnu/qt5/QtSerialPort \
             main.cpp -o cnc_panel \
-            -Lsysroot/usr/lib/arm-linux-gnueabi \
-            -Wl,-rpath-link,sysroot/usr/lib/arm-linux-gnueabi \
-            -lQt5Widgets -lQt5Gui -lQt5Core -lQt5SerialPort \
+            --sysroot=sysroot \
+            -Wl,--unresolved-symbols=ignore-in-shared-libs \
             -Wl,--allow-shlib-undefined
 
       - name: Upload compiled binary
